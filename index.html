@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>중도상환수수료 계산기 · 대출 중도상환 수수료 (2025 개편 요율, 3년 면제)</title>
+<meta name="description" content="상환금액·수수료율·대출일·만기일·상환일을 넣으면 중도상환수수료를 바로 계산합니다. 상환금액 × 수수료율 × 잔존일수 ÷ 대출기간 산식, 3년 경과 면제, 연 10% 면제 한도, 2025년 1월 개편 은행권 수수료율(주담대 0.56%·신용 0.12%)까지 반영한 무료 계산기.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/prepay-calc/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="중도상환수수료 계산기 — 지금 갚으면 수수료 얼마?">
+<meta property="og:description" content="1억을 1년 만에 갚으면 수수료는? 3년 지나면 0원. 개편 요율로 바로 계산.">
+<meta property="og:url" content="https://kyoobaeklee.github.io/prepay-calc/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; font-size:1.1rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; background:#fff; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; min-width:0; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:8px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; font-weight:600; }
+  tr.big td { font-size:1.2rem; color:var(--c); }
+  .sub { color:#59636e; font-size:.9rem; }
+  .scroll { max-height:340px; overflow:auto; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>중도상환수수료 계산기</h1>
+<p class="sub">대출을 만기 전에 갚을 때 내는 중도상환수수료를 계산합니다. 대출일로부터 3년이 지나면 수수료가 없고, 그 전에는 남은 기간에 비례해 줄어듭니다.</p>
+
+<section class="card" aria-label="중도상환수수료 계산">
+  <label for="kind">대출 종류 (은행권 평균 수수료율, 2025-01-13 이후 신규 대출)</label>
+  <select id="kind">
+    <option value="0.56">주택담보대출 · 고정금리 — 0.56%</option>
+    <option value="0.55">주택담보대출 · 변동금리 — 0.55%</option>
+    <option value="0.45">기타 담보대출(전세 등) · 고정 — 0.45%</option>
+    <option value="0.40">기타 담보대출(전세 등) · 변동 — 0.40%</option>
+    <option value="0.12">신용대출 · 고정 — 0.12%</option>
+    <option value="0.11">신용대출 · 변동 — 0.11%</option>
+    <option value="1.4">2025-01-12 이전 주담대(옛 요율 예) — 1.4%</option>
+    <option value="">직접 입력</option>
+  </select>
+  <div class="row">
+    <div><label for="rate">수수료율 (%)</label><input id="rate" type="number" min="0" max="5" step="0.01" value="0.56" inputmode="decimal"></div>
+    <div><label for="amt">중도상환금액 (원)</label><input id="amt" type="number" min="0" step="1000000" value="100000000" inputmode="decimal"></div>
+  </div>
+  <div class="row">
+    <div><label for="sd">대출 실행일</label><input id="sd" type="date"></div>
+    <div><label for="md">만기일</label><input id="md" type="date"></div>
+  </div>
+  <div class="row">
+    <div><label for="rd">상환일</label><input id="rd" type="date"></div>
+    <div><label for="ex">면제 한도 (원, 없으면 0)</label><input id="ex" type="number" min="0" step="1000000" value="0" inputmode="decimal"></div>
+  </div>
+  <p class="sub" style="margin:6px 0 0">면제 한도: 주택담보대출은 보통 해마다 최초 대출금의 10%까지 수수료 없이 갚을 수 있습니다(예: 2억 대출 → 2,000만원). 약정서를 확인해 넣으세요.</p>
+  <table id="out"></table>
+</section>
+
+<article>
+<h2>중도상환수수료 계산 방법</h2>
+<p>은행들이 안내하는 계산식은 <b>중도상환수수료 = 중도상환금액 × 수수료율 × 잔존일수 ÷ 대출기간</b>입니다. 대출기간은 대출일부터 만기일까지의 날수이고, 잔존일수는 상환일부터 만기일까지 남은 날수입니다. 단, <b>만기가 3년을 넘으면 대출일로부터 3년 되는 날을 만기로 봅니다.</b> 그래서 30년 만기 주택담보대출도 대출기간은 약 1,095일로 계산하고, 3년이 지나면 잔존일수가 0이 되어 수수료가 없습니다.</p>
+<p>예를 들어 2억원 주택담보대출(변동금리, 수수료율 0.55%)을 받고 1년 뒤 1억원을 갚으면 1억 × 0.55% × 730 ÷ 1,095 ≈ <b>36만 7천원</b>입니다(KB국민은행 안내 예시). 같은 돈을 2년 뒤에 갚으면 약 18만 3천원, 3년 뒤면 0원입니다.</p>
+
+<h3>1억원을 갚을 때 수수료 (30년 만기, 대출기간 1,095일로 계산)</h3>
+<table>
+<tr><th>대출 후 경과</th><th>주담대 0.56%</th><th>옛 요율 1.4%</th><th>신용 0.12%</th></tr>
+<tr><td>6개월</td><td>466,922원</td><td>1,167,305원</td><td>100,054원</td></tr>
+<tr><td>1년</td><td>373,333원</td><td>933,333원</td><td>80,000원</td></tr>
+<tr><td>1년 6개월</td><td>280,255원</td><td>700,639원</td><td>60,054원</td></tr>
+<tr><td>2년</td><td>186,666원</td><td>466,666원</td><td>40,000원</td></tr>
+<tr><td>2년 6개월</td><td>93,589원</td><td>233,972원</td><td>20,054원</td></tr>
+<tr><td>3년 이후</td><td>0원</td><td>0원</td><td>0원</td></tr>
+</table>
+<p class="sub">수수료는 남은 기간에 정비례해서 줄어듭니다. 갚을 돈이 같다면 하루라도 늦게 갚을수록 수수료가 적고, 3년 되는 날 이후에 갚으면 0원입니다. 원 미만은 버렸습니다.</p>
+
+<h2>2025년 1월 중도상환수수료 개편</h2>
+<p>금융위원회는 2025년 1월 13일 신규 계약분부터 중도상환수수료를 <b>실제 드는 비용(자금 운용 차질에 따른 기회비용, 인지세·감정평가·담보권 설정비 같은 행정비용) 안에서만</b> 받도록 바꿨습니다. 그 결과 은행권 평균 수수료율이 크게 내려갔습니다.</p>
+<table>
+<tr><th>은행권 평균 (%)</th><th>개편 전</th><th>개편 후</th></tr>
+<tr><td>주택담보 · 고정</td><td>1.43</td><td>0.56</td></tr>
+<tr><td>주택담보 · 변동</td><td>1.25</td><td>0.55</td></tr>
+<tr><td>기타 담보 · 고정</td><td>1.09</td><td>0.45</td></tr>
+<tr><td>기타 담보 · 변동</td><td>0.95</td><td>0.40</td></tr>
+<tr><td>신용 · 고정</td><td>0.95</td><td>0.12</td></tr>
+<tr><td>신용 · 변동</td><td>0.83</td><td>0.11</td></tr>
+</table>
+<p>저축은행(주담대 약 1.2%대)과 보험사(약 1.0~1.3%)는 은행보다 높습니다. 개편 전에 받은 대출은 계약할 때의 옛 요율이 그대로 적용되고, 같은 은행도 대출 시기에 따라 요율이 다릅니다. 예를 들어 KB국민은행 부동산담보대출은 2025년 1월 13일~12월 31일 실행분 0.58%, 2026년 1월 1일 이후 실행분은 변동 0.55%·고정 0.75%입니다. 정확한 요율은 대출 약정서나 각 금융협회 공시(은행연합회 소비자포털)에서 확인하세요.</p>
+
+<h2>수수료 없이 갚는 방법</h2>
+<ul>
+<li><b>3년 지나서 갚기</b>: 금융소비자보호법상 중도상환수수료는 대출일부터 3년 안에 갚을 때만 받을 수 있습니다.</li>
+<li><b>연간 면제 한도 쓰기</b>: 주택담보대출은 해마다 최초 대출금의 10%(집단 잔금대출 등은 30%)까지 수수료 없이 갚을 수 있는 경우가 많습니다. 안 쓴 한도는 다음 해로 넘어가지 않으니 매년 나눠 갚는 것도 방법입니다.</li>
+<li><b>면제 상품 확인</b>: 버팀목 전세자금대출 같은 일부 정책대출, 카드론 등은 수수료가 없습니다.</li>
+</ul>
+
+<h2>갈아타기(대환) 전에 따져 볼 것</h2>
+<p>금리가 낮은 대출로 갈아탈 때는 <b>줄어드는 이자 &gt; 중도상환수수료 + 새 대출 부대비용</b>인지 보세요. 1억원을 금리 1%p 낮게 갈아타면 1년에 이자가 약 100만원 줄어듭니다. 대출 1년 차 수수료가 37만원(0.56%)이면 몇 달 만에 본전을 찾지만, 옛 요율 1.4%(93만원)라면 1년 가까이 걸립니다. 남은 기간의 이자는 <a href="/loan-calc/">대출 이자 계산기</a>로, 집을 살 때 드는 세금은 <a href="/acquisition-tax/">취득세 계산기</a>, 복비는 <a href="/brokerage-fee/">중개수수료 계산기</a>로 확인할 수 있습니다.</p>
+
+<h2>자주 묻는 질문</h2>
+<h3>일부만 갚아도 수수료가 붙나요?</h3>
+<p>네. 갚는 금액만큼 수수료가 붙습니다. 다만 면제 한도 안에서 갚은 부분은 빠집니다. 계산기의 면제 한도 칸에 올해 남은 한도를 넣으면 그만큼 빼고 계산합니다.</p>
+<h3>대출 기간이 3년보다 짧으면요?</h3>
+<p>그때는 실제 만기까지가 대출기간입니다. 2년 만기 신용대출을 1년 뒤에 갚으면 잔존일수가 대출기간의 절반이라 수수료도 수수료율의 절반만큼 붙습니다.</p>
+<h3>은행 계산과 몇 원 다릅니다</h3>
+<p>은행마다 날수를 세는 기준(만기일 포함 여부)과 원 미만 처리 방식이 조금씩 다릅니다. 이 계산기는 원 미만을 버립니다. 정확한 금액은 은행 앱의 중도상환 조회나 영업점 안내를 따르세요.</p>
+
+<div class="src"><b>기준·출처 (확인일 2026-12-07)</b><br>
+· 3년 이내 상환 시에만 부과: 금융소비자보호법 제20조 제1항 제4호 나목, <a href="https://www.fsc.go.kr/edu/news/83839">금융위원회 중도상환수수료 개편(2025-01-13 시행)</a><br>
+· 업권별 평균 수수료율(개편 전→후): 같은 금융위원회 자료<br>
+· 계산식·3년 만기 간주·면제 한도·KB 시기별 요율·예시(1억 × 0.55% × 730/1,095): <a href="https://kbthink.com/main/asset-management/wealth-manage-tip/kbthink-original/202501/early-repayment-fee-reduction.html">KB국민은행 KB Think</a><br>
+· 개편 전후 예시(1.5억 1년 뒤 상환 약 140만원 → 약 60만원): <a href="https://www.hankyung.com/article/202501173595i">한국경제</a><br>
+· 수수료율은 금융사·상품·대출 시기마다 다릅니다. 이 계산기의 기본 요율은 은행권 평균이며, 실제 금액은 약정서를 따릅니다.</div>
+</article>
+
+<!-- tool-nav -->
+<nav aria-label="무료 계산기 전체" style="margin:28px 0 0;padding:14px 16px;border-top:1px solid #d0d7de;font-size:.92rem;line-height:1.9"><b>무료 계산기 전체</b><br><a href="/alba-calc/">주휴수당·알바 월급 계산기</a> · <a href="/salary-calc/">연봉 실수령액 계산기</a> · <a href="/severance-calc/">퇴직금 계산기</a> · <a href="/leave-calc/">연차 계산기</a> · <a href="/savings-calc/">예금·적금 이자 계산기</a> · <a href="/pyeong-calc/">평수 계산기</a> · <a href="/percent-calc/">퍼센트 계산기</a> · <a href="/ratio-calc/">비율 계산기</a> · <a href="/char-count/">글자수 세기</a> · <a href="/age-calc/">만 나이 계산기</a> · <a href="/brokerage-fee/">중개수수료(복비) 계산기</a> · <a href="/acquisition-tax/">취득세 계산기</a> · <a href="/gift-tax/">증여세 계산기</a> · <a href="/elec-calc/">전기요금 계산기</a> · <a href="/date-calc/">날짜·D-day·영업일 계산기</a> · <a href="/lunar-calc/">음력 양력 변환기</a> · <a href="/loan-calc/">대출 이자 계산기</a> · <a href="/installment-calc/">할부 계산기</a> · <a href="/stock-avg/">물타기·평단가 계산기</a> · <a href="/vat-calc/">부가세 계산기</a> · <a href="/discharge-calc/">전역일 계산기</a> · <a href="/bmi-calc/">BMI·비만도 계산기</a> · <a href="/bmr-calc/">기초대사량 계산기</a> · <a href="/ovulation-calc/">배란일·임신 주수 계산기</a> · <a href="/car-tax/">자동차세 계산기</a> · <a href="/yearend-calc/">연말정산 계산기</a> · <a href="/insurance-calc/">4대보험 계산기</a> · <a href="/gpa-calc/">학점 계산기</a> · <a href="/ladder-game/">사다리타기</a> · <a href="/spin-wheel/">돌림판 돌리기</a> · <a href="/draw-lots/">제비뽑기·당첨자 추첨</a> · <a href="/unit-convert/">단위 변환기</a> · <a href="/timer/">타이머·스톱워치</a> · <a href="/qr-code/">QR코드 만들기</a> · <a href="/compound-calc/">복리 계산기</a> · <a href="/">계산기 모음 홈</a></nav>
+<!-- /tool-nav -->
+<footer>
+  이 계산기는 참고용입니다. 실제 중도상환수수료는 금융회사 약정서와 안내를 기준으로 하세요. 입력한 값은 브라우저 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+</footer>
+</main>
+<img src="https://hits.sh/kyoobaeklee.github.io/prepay-calc.svg" alt="" width="1" height="1" style="position:absolute;left:-9999px">
+<script src="prepay.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var n = function (v) { return Math.round(v).toLocaleString('ko-KR'); };
+function row(r) { return '<tr' + (r[2] ? ' class="big"' : '') + '><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }
+function iso(d) { return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+function pd(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
+(function () { var t = new Date(); t = new Date(t.getFullYear(), t.getMonth(), t.getDate()); var s = new Date(t.getFullYear() - 1, t.getMonth(), t.getDate()); $('sd').value = iso(s); $('md').value = iso(addYears(s, 30)); $('rd').value = iso(t); })();
+$('kind').addEventListener('change', function () { if (this.value) $('rate').value = this.value; });
+$('rate').addEventListener('input', function () { $('kind').value = ''; });
+function render() {
+  var A = +$('amt').value, R = +$('rate').value, E = +$('ex').value || 0;
+  if (!(A > 0) || !(R >= 0 && R <= 5) || E < 0 || !$('sd').value || !$('md').value || !$('rd').value) { $('out').innerHTML = row(['상환금액, 0~5% 수수료율, 날짜 3개를 넣어 주세요', '']); return; }
+  var s = pd($('sd').value), m = pd($('md').value), d = pd($('rd').value);
+  if (m <= s) { $('out').innerHTML = row(['만기일은 대출 실행일보다 뒤여야 합니다', '']); return; }
+  if (d < s) { $('out').innerHTML = row(['상환일은 대출 실행일 이후여야 합니다', '']); return; }
+  var r = prepayFee(A, R, s, m, d, E);
+  var out = [['중도상환수수료', n(r.fee) + '원', 1]];
+  if (r.free) out.push(['', d >= m ? '만기 상환이라 수수료가 없습니다' : '대출일로부터 3년이 지나 수수료가 없습니다']);
+  out.push(['수수료 붙는 금액', n(r.base) + '원' + (E > 0 ? ' (면제 ' + n(Math.min(E, A)) + '원 차감)' : '')], ['잔존일수 ÷ 대출기간', r.remain + '일 ÷ ' + r.period + '일'], ['수수료 없는 날', iso(r.end) + (r.end < m ? ' (3년)' : ' (만기)')], ['상환금액 대비', (r.fee / A * 100).toFixed(3) + '%']);
+  if (!r.free) out.push(['수수료 면제까지', r.remain + '일 남음']);
+  $('out').innerHTML = out.map(row).join('');
+}
+document.querySelector('main').addEventListener('input', render);
+document.querySelector('main').addEventListener('change', render);
+render();
+</script>
+<p style="text-align:center;font-size:.85rem;color:#666;margin:32px 0 16px"><a href="/about.html">사이트 소개·문의</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</body>
+</html>
